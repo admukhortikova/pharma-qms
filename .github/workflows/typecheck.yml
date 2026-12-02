@@ -34,3 +34,16 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+      - name: HTTP smoke test of public demo API
+        env:
+          ENABLE_PAID_AI: "false"
+          OPENROUTER_API_KEY: "unused-placeholder-for-ci"
+        run: |
+          npm run start -- --port 3100 > /tmp/next-demo.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+          node scripts/smoke-demo.mjs http://127.0.0.1:3100 || {
+            cat /tmp/next-demo.log
+            exit 1
+          }
