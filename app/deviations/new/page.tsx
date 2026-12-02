@@ -39,6 +39,7 @@ export default function NewDeviation() {
     links: '',
   });
   const [aiResult, setAiResult] = useState<AIClassification | null>(null);
+  const [aiDemo, setAiDemo] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [completeness, setCompleteness] = useState<{ score: number; missing_fields: string[]; ready_for_approval: boolean; message: string } | null>(null);
@@ -58,6 +59,7 @@ export default function NewDeviation() {
         body: JSON.stringify({ action: 'classify', deviation: form }),
       });
       const data = await res.json();
+      setAiDemo(data.mode === 'demo');
       setAiResult(data.classification);
     } catch (e) {
       alert('Ошибка AI-классификации');
@@ -70,7 +72,7 @@ export default function NewDeviation() {
     const res = await fetch('/api/ai', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'check_completeness', deviation: { ...form, severity: aiResult?.severity || '' } }),
+      body: JSON.stringify({ action: 'check_completeness', deviation: { ...form, severity: aiDemo ? '' : (aiResult?.severity || '') } }),
     });
     const data = await res.json();
     setCompleteness(data.completeness);
@@ -84,9 +86,9 @@ export default function NewDeviation() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...form,
-          severity: aiResult?.severity || '',
-          severity_justification: aiResult?.justification || '',
-          ai_classification: JSON.stringify(aiResult || {}),
+          severity: aiDemo ? '' : (aiResult?.severity || ''),
+          severity_justification: aiDemo ? '' : (aiResult?.justification || ''),
+          ai_classification: JSON.stringify(aiDemo ? { mode: 'demo', note: 'No assessment performed' } : (aiResult || {})),
         }),
       });
       const data = await res.json();
@@ -301,6 +303,11 @@ export default function NewDeviation() {
 
               {aiResult && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16, animation: 'fadeIn 0.3s ease' }}>
+                  {aiDemo && (
+                    <div role="status" style={{ padding: 12, borderRadius: 8, background: 'var(--warning-bg)', color: 'var(--warning)', fontSize: 12 }}>
+                      Демонстрационный ответ. Модель не вызывалась; критичность и GMP-риск не оценивались.
+                    </div>
+                  )}
                   
                   {/* Severity */}
                   <div style={{ textAlign: 'center', padding: '16px', background: aiResult.severity === 'Critical' ? 'var(--critical-bg)' : aiResult.severity === 'Major' ? 'var(--major-bg)' : 'var(--minor-bg)', borderRadius: 10, border: `1px solid ${aiResult.severity === 'Critical' ? 'var(--critical-border)' : aiResult.severity === 'Major' ? 'var(--major-border)' : 'var(--minor-border)'}` }}>
@@ -309,8 +316,14 @@ export default function NewDeviation() {
                       {aiResult.severity}
                     </div>
                     <div style={{ marginTop: 8 }}>
-                      <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4 }}>Уверенность AI</div>
-                      <ConfidenceBar value={aiResult.confidence || 0.85} />
+                      {aiDemo ? (
+                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Оценка уверенности отсутствует</span>
+                      ) : (
+                        <>
+                          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4 }}>Уверенность AI</div>
+                          <ConfidenceBar value={aiResult.confidence ?? 0} />
+                        </>
+                      )}
                     </div>
                   </div>
 
