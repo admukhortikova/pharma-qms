@@ -31,3 +31,6 @@ jobs:
 
       - name: Verify demo mode and paid-access safeguards
         run: node --experimental-strip-types --test tests/demo-mode.test.mjs
+
+      - name: Production build
+        run: npm run build
