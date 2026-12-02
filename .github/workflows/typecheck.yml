@@ -28,3 +28,6 @@ jobs:
 
       - name: Check TypeScript
         run: npx tsc --noEmit
+
+      - name: Verify demo mode and paid-access safeguards
+        run: node --experimental-strip-types --test tests/demo-mode.test.mjs

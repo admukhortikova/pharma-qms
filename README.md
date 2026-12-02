@@ -45,3 +45,17 @@ npx tsc --noEmit
 This project illustrates UI and software prototyping around deviation tracking. It does not establish GMP compliance, audit-trail integrity, access controls, durable storage, or system validation.
 
 A public deployment, if available, is a demo rather than a system intended for operational pharmaceutical quality records.
+
+## Public demo mode and paid API access
+
+The public interface uses **demo responses by default**, even if an OpenRouter key exists in the deployment environment. Classification, CAPA drafts and investigation plans return clearly labeled examples for UI demonstrations. Completeness checking is performed locally and does not require an external service. **Demo responses are not GMP assessments and must not be used for production decisions.**
+
+For server-to-server testing only, paid model requests require **all three** server-side environment settings:
+
+- `ENABLE_PAID_AI=true` (default: disabled).
+- `OPENROUTER_API_KEY` (the actual provider key).
+- `AI_ADMIN_TOKEN` (an independent random secret, at least 32 characters).
+
+An authorized request must also supply `Authorization: Bearer <AI_ADMIN_TOKEN>`. Ordinary web browsers do not possess this secret, so the public UI stays in demo mode even when paid access is explicitly enabled. **Never place `AI_ADMIN_TOKEN` or `OPENROUTER_API_KEY` in client-side code or a `NEXT_PUBLIC_` variable.** Disable paid access on publicly exposed demos unless you have implemented proper user authentication and request quotas. This bearer mechanism is a protective testing gate, not a replacement for full production authentication and rate limiting.
+
+The automated TypeScript and demo-mode tests run with `npm ci`, `npx tsc --noEmit`, and `node --experimental-strip-types --test tests/demo-mode.test.mjs`.

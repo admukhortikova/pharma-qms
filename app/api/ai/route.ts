@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { canUsePaidAI } from '@/lib/paid-ai-access';
+import { demoResponse } from '@/lib/demo-ai';
 
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY ?? '';
 const MODEL = 'anthropic/claude-sonnet-4-5';
-const MAX_TOKENS = 1200;
 
 async function callLLM(prompt: string, maxTokens = 1500): Promise<string> {
   const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
@@ -29,7 +30,6 @@ async function callLLM(prompt: string, maxTokens = 1500): Promise<string> {
 
   const data = await res.json();
   const text = data.choices?.[0]?.message?.content ?? '';
-  console.log('LLM raw response:', text.slice(0, 200));
   return text;
 }
 
@@ -45,12 +45,21 @@ function parseJSON(text: string) {
 export async function POST(request: NextRequest) {
   try {
     const { action, deviation } = await request.json();
+    const allowed = ['classify', 'generate_capa', 'generate_investigation', 'check_completeness'];
+    if (!allowed.includes(action)) {
+      return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
+    }
+    if (!deviation || typeof deviation !== 'object' || Array.isArray(deviation)) {
+      return NextResponse.json({ error: 'Invalid deviation' }, { status: 400 });
+    }
+    // Completeness is a local deterministic check, never a paid model call.
+    if (action === 'check_completeness') return await checkCompleteness(deviation);
+    // Requests from the public UI have no privileged bearer token.
+    if (!canUsePaidAI(request)) return NextResponse.json(demoResponse(action));
 
     if (action === 'classify') return await classifyDeviation(deviation);
     if (action === 'generate_capa') return await generateCAPA(deviation);
     if (action === 'generate_investigation') return await generateInvestigationPlan(deviation);
-    if (action === 'check_completeness') return await checkCompleteness(deviation);
-
     return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
   } catch (error) {
     console.error('AI API error:', error);
@@ -166,13 +175,11 @@ async function generateInvestigationPlan(deviation: Record<string, string>) {
 
   try {
     const text = await callLLM(prompt, 1500);
-    console.log('INVESTIGATION RAW:', text);
     const investigation_plan = parseJSON(text);
-    console.log('INVESTIGATION PARSED:', JSON.stringify(investigation_plan).slice(0, 300));
     return NextResponse.json({ investigation_plan });
   } catch (e) {
-    console.log('INVESTIGATION PARSE ERROR:', e);
-    return NextResponse.json({ investigation_plan: { investigation_steps: [], _error: String(e) } });
+    console.error('Investigation generation failed');
+    return NextResponse.json({ error: 'Investigation generation failed' }, { status: 502 });
   }
 }
 
