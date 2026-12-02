@@ -21,13 +21,24 @@ The application currently uses **in-memory demo records** rather than a persiste
 ## Local development
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000`.
+Open `http://localhost:3000`. Requires Node.js 22 (the version used by the automated checks).
 
-For the optional model-assisted features, the server reads `OPENROUTER_API_KEY` from its environment. Do not commit API keys or sensitive company data.
+For optional model-assisted features, create a local `.env.local` containing `OPENROUTER_API_KEY=<your-key>` (never commit real credentials). The rest of the demo can be reviewed without enabling those features. Do not use real company or patient data with the external model API.
+
+## Automated checks
+
+GitHub Actions runs `npm ci` and `npx tsc --noEmit` on changes to `main` and pull requests. These checks verify dependency installation and TypeScript typing; they are **not** end-to-end functional tests, validation of GMP compliance, or security testing.
+
+To run the same check locally:
+
+```bash
+npm ci
+npx tsc --noEmit
+```
 
 ## Scope
 
