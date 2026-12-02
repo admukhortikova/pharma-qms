@@ -59,3 +59,19 @@ For server-to-server testing only, paid model requests require **all three** ser
 An authorized request must also supply `Authorization: Bearer <AI_ADMIN_TOKEN>`. Ordinary web browsers do not possess this secret, so the public UI stays in demo mode even when paid access is explicitly enabled. **Never place `AI_ADMIN_TOKEN` or `OPENROUTER_API_KEY` in client-side code or a `NEXT_PUBLIC_` variable.** Disable paid access on publicly exposed demos unless you have implemented proper user authentication and request quotas. This bearer mechanism is a protective testing gate, not a replacement for full production authentication and rate limiting.
 
 The automated TypeScript and demo-mode tests run with `npm ci`, `npx tsc --noEmit`, and `node --experimental-strip-types --test tests/demo-mode.test.mjs`.
+
+## Verified production checks
+
+The GitHub Actions workflow now installs dependencies with `npm ci`, checks TypeScript, exercises the paid-API guard and demo response contracts, builds the production Next.js application, **starts the production server and sends HTTP requests** to each demonstration API action. The HTTP tests run with `ENABLE_PAID_AI=false` and cannot spend provider tokens. This covers the running demo API; it does not validate every screen interaction or any external hosted deployment.
+
+Run the complete app checks locally with Node.js 22:
+
+```bash
+npm ci
+npx tsc --noEmit
+node --experimental-strip-types --test tests/demo-mode.test.mjs
+npm run build
+npm run start -- --port 3100
+```
+
+In a second terminal, run `node scripts/smoke-demo.mjs http://127.0.0.1:3100`.
